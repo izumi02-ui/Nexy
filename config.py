@@ -203,8 +203,20 @@ DATABASE_NAME = os.getenv(
 # Memory
 # ==========================================
 
-MEMORY_LIMIT = int(
-    os.getenv("MEMORY_LIMIT", "20")
+#: How many recent conversation rows are recalled per user. Bigger than the
+#: prompt window on purpose: the prompt takes the freshest slice, and the
+#: rest feeds the rolling long-term summary.
+MEMORY_LIMIT = max(
+    5,
+    min(200, int(os.getenv("MEMORY_LIMIT", "40"))),
+)
+
+#: Character ceiling for the whole assembled prompt (persona + memory +
+#: evidence + the question). 32k chars is roughly 8-10k tokens, which the
+#: configured models accept; lower it for a very small local model.
+PROMPT_CHAR_BUDGET = max(
+    8_000,
+    min(120_000, int(os.getenv("PROMPT_CHAR_BUDGET", "32000"))),
 )
 
 
@@ -340,6 +352,24 @@ EVIDENCE_CHAR_BUDGET = int(os.getenv("EVIDENCE_CHAR_BUDGET", "9000"))
 #: Ask the model to extract durable facts when no rule matched. Costs one
 #: extra (small) provider call per message, so it is opt-in.
 MEMORY_LLM_EXTRACTION = _flag("MEMORY_LLM_EXTRACTION", "false")
+
+#: Compress older turns into a rolling long-term summary so Nexy keeps a
+#: thread of past conversations instead of forgetting everything outside
+#: the recent window. Costs one small provider call every
+#: MEMORY_SUMMARY_INTERVAL turns; set false to disable.
+MEMORY_SUMMARIZATION = _flag("MEMORY_SUMMARIZATION", "true")
+
+#: How many new turns accumulate before the summary is refreshed.
+MEMORY_SUMMARY_INTERVAL = max(
+    3,
+    min(100, int(os.getenv("MEMORY_SUMMARY_INTERVAL", "10"))),
+)
+
+#: Hard cap on the stored summary, so it cannot eat the prompt.
+MEMORY_SUMMARY_MAX_CHARS = max(
+    400,
+    min(8_000, int(os.getenv("MEMORY_SUMMARY_MAX_CHARS", "2400"))),
+)
 
 #: Re-verify remembered facts that have not been confirmed for this long.
 FACT_REVIEW_INTERVAL = int(os.getenv("FACT_REVIEW_INTERVAL", str(30 * 24 * 3600)))

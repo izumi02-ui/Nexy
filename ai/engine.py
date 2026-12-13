@@ -28,6 +28,7 @@ from ai.images import (
     normalize_attachment,
 )
 from ai.memory_extractor import memory_extractor
+from ai import memory_summary
 from ai.message import strip_images
 from ai.provider_manager import provider_manager
 from ai.request_router import request_router
@@ -660,6 +661,14 @@ class AIEngine:
 
         except Exception as error:  # noqa: BLE001
             logger.warning("Memory extraction failed: %s", error)
+
+        try:
+            # Compress older turns into the rolling long-term summary. It
+            # runs as a background task: memory work never delays the reply.
+            memory_summary.schedule(user_id)
+
+        except Exception as error:  # noqa: BLE001
+            logger.debug("Memory summarization not scheduled: %s", error)
 
         try:
             if report is not None:

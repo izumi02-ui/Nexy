@@ -33,11 +33,15 @@ from utils.logger import logger
 from utils.prompt_loader import build_system_prompt
 from utils.settings import settings
 
-#: Rough character ceiling for the whole prompt. 26k is about 7-8k tokens,
-#: which every provider Nexus runs on (including the free ones) accepts.
-CHAR_BUDGET = 26_000
+#: Rough character ceiling for the whole prompt. The default 32k chars is
+#: about 8-10k tokens, which the configured providers accept; lower
+#: PROMPT_CHAR_BUDGET for a very small local model.
+CHAR_BUDGET = int(getattr(settings, "prompt_char_budget", 32_000))
 
-MAX_MEMORY_MESSAGES = 12
+#: How many recent stored turns ride in every prompt. Together with the
+#: rolling long-term summary this is what "Nexy remembers" means in
+#: practice: the freshest exchanges verbatim, older ones compressed.
+MAX_MEMORY_MESSAGES = 24
 
 PRIORITY_PERSONA = 0
 PRIORITY_EVIDENCE = 1
@@ -99,6 +103,11 @@ class ConversationManager:
 
         if verified:
             blocks.append((PRIORITY_EVIDENCE + 1, verified))
+
+        summary = self._memory_summary(user_id)
+
+        if summary:
+            blocks.append((PRIORITY_MEMORY_FACTS, summary))
 
         facts = self._facts(user_id, message)
 
@@ -169,6 +178,35 @@ Do not mention that this person is a special user.
 """
 
         return None
+
+    # ==========================================
+    # Long-term summary (rolling memory)
+    # ==========================================
+
+    def _memory_summary(
+        self,
+        user_id: int,
+    ) -> str | None:
+        """
+        Notes compressed from older conversations with this user.
+
+        Labelled as personal memory, never as verified outside facts - the
+        model may use it to remember the person and the thread of past
+        chats, not to claim a checked fact about the world.
+        """
+        from database.memory import get_summary
+
+        row = get_summary(user_id)
+
+        if not row or not row.get("summary"):
+            return None
+
+        return (
+            "Long-term memory of earlier conversations with this user "
+            "(compressed personal notes, not verified outside facts - "
+            "when anything conflicts, the newer statement wins):\n\n"
+            + row["summary"]
+        )
 
     # ==========================================
     # User Facts

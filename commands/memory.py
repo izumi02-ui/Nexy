@@ -152,6 +152,64 @@ class MemoryCommands(commands.Cog):
             len(rows),
         )
 
+    @app_commands.command(
+        name="memory",
+        description="See your conversation memory and long-term summary.",
+    )
+    @app_commands.describe(
+        clear="Also wipe your conversation memory and long-term summary"
+    )
+    async def memory(self, interaction: discord.Interaction, clear: bool = False):
+        from database.memory import clear_memory, memory_stats
+        from utils.settings import settings
+
+        if clear:
+            clear_memory(interaction.user.id)
+
+            await interaction.response.send_message(
+                "🧹 Wiped your conversation memory and long-term summary. "
+                "Durable facts from /remember are separate - use /forget "
+                "for those.",
+                ephemeral=True,
+            )
+
+            return
+
+        stats = memory_stats(interaction.user.id)
+
+        from ai.conversation_manager import MAX_MEMORY_MESSAGES
+
+        lines = ["## 🧵 Your conversation memory"]
+
+        lines.append(
+            f"- **{stats['turns']}** exchange turn(s) stored · the "
+            f"**{MAX_MEMORY_MESSAGES}** most recent ride in every answer "
+            f"verbatim"
+        )
+
+        if stats["summary"]:
+            lines.append(
+                f"- long-term summary covers **{stats['summarized_turns']}** "
+                "older turn(s):"
+            )
+            lines.append("")
+            lines.append(stats["summary"][:1800])
+        else:
+            lines.append(
+                "- long-term summary: not built yet - it forms after about "
+                f"{settings.memory_summary_interval} turns and keeps "
+                "growing from there"
+            )
+
+        lines.append(
+            "\n-# Memory is yours: `/memory clear:true` wipes it, `/forget` "
+            "removes individual facts, `/facts` shows those."
+        )
+
+        await interaction.response.send_message(ephemeral=True, content="")
+
+        await send_long_message(interaction.followup, "\n".join(lines))
+
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(MemoryCommands(bot))

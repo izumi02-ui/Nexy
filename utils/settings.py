@@ -34,6 +34,10 @@ from config import (
     DATABASE_NAME,
     MEMORY_LIMIT,
     MEMORY_LLM_EXTRACTION,
+    MEMORY_SUMMARIZATION,
+    MEMORY_SUMMARY_INTERVAL,
+    MEMORY_SUMMARY_MAX_CHARS,
+    PROMPT_CHAR_BUDGET,
     FACT_REVIEW_INTERVAL,
     DEBUG,
     LOG_LEVEL,
@@ -158,6 +162,10 @@ class Settings:
         self.database_name = DATABASE_NAME
         self.memory_limit = MEMORY_LIMIT
         self.memory_llm_extraction = MEMORY_LLM_EXTRACTION
+        self.memory_summarization = MEMORY_SUMMARIZATION
+        self.memory_summary_interval = MEMORY_SUMMARY_INTERVAL
+        self.memory_summary_max_chars = MEMORY_SUMMARY_MAX_CHARS
+        self.prompt_char_budget = PROMPT_CHAR_BUDGET
         self.fact_review_interval = FACT_REVIEW_INTERVAL
 
         # Evidence sources

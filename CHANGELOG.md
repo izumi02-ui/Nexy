@@ -4,6 +4,26 @@
 
 ## Unreleased
 
+### 🧵 Extended memory
+
+- Nexy remembers far more now: the recency window grew from 12 to 24 turns
+  that ride in every answer verbatim, and `MEMORY_LIMIT` (rows recalled per
+  user) doubled from 20 to 40.
+- Added a rolling long-term summary: older turns are periodically compressed
+  into a small memory note that always travels with the conversation, so
+  "that thing I told you last week" survives instead of falling out of the
+  window. Labelled as personal memory, never as verified outside facts.
+  Refreshes every `MEMORY_SUMMARY_INTERVAL` turns (one small provider call,
+  in the background - never delays a reply) and is capped at
+  `MEMORY_SUMMARY_MAX_CHARS` so it cannot eat the prompt.
+- The prompt budget is now `PROMPT_CHAR_BUDGET` (default raised 26k → 32k
+  chars) - tune it down for very small local models.
+- New `/memory` command: shows how many turns are stored, which window rides
+  in each answer, and the current long-term summary - plus `clear:true` to
+  wipe conversation memory and the summary in one go.
+- Durable facts (`/facts` `/remember` `/forget`) and their provenance rules
+  are unchanged.
+
 ### 🗣 New personality
 
 - Replaced the persona with a warmer, brutally grounded voice: Nexy now talks

@@ -56,7 +56,7 @@ Every message goes through the same seven steps:
 |---|---|
 | **Accuracy** | freshness policy (`instant` / `short` / `medium` / `long` / `static`), multi-source retrieval, cross-domain corroboration, conflict detection, post-generation verification, one bounded retry, honest disclosure under each answer |
 | **Self-updating** | a background cycle that re-verifies stale knowledge, probes every evidence tool with a real query, refreshes runtime facts (version, provider, model, UTC + IST clock), keeps hot topics warm, prunes weak rows - and repairs retired model ids against live provider catalogues |
-| **Memory** | per-user conversation window, durable facts with provenance and supersede-history, user-facing `/facts` `/remember` `/forget` |
+| **Memory** | long recency window (24 recent turns ride in every answer) plus a rolling long-term summary compressed from older turns so Nexy keeps the thread of past conversations; durable facts with provenance and supersede-history; user-facing `/memory` `/facts` `/remember` `/forget` |
 | **Knowledge store** | verified claims with confidence, hit counts, expiry, `disputed` state, and a full change history (`knowledge_history`) |
 | **Providers** | OpenRouter, OpenAI, Gemini, Claude, Groq, DeepSeek, Mistral, Cohere, Ollama, LM Studio - capability-aware fallback with failure breakers (a rate-limited provider is cooled down, not swallowed silently) |
 | **Tools** | 23 evidence modules as separate files, each declaring its own TTL, keywords, required keys and health (14 usable with no keys) |
@@ -332,7 +332,11 @@ MODEL_AUTO_REFRESH=true        # repair retired model ids
 
 # memory & files
 DATABASE_NAME=data/nexus.db
-MEMORY_LIMIT=20
+MEMORY_LIMIT=40               # stored turns recalled per user
+MEMORY_SUMMARIZATION=true     # rolling long-term summary of older turns
+MEMORY_SUMMARY_INTERVAL=10    # new turns between summary refreshes
+MEMORY_SUMMARY_MAX_CHARS=2400 # summary can never exceed this
+PROMPT_CHAR_BUDGET=32000      # whole-prompt ceiling; lower for tiny models
 FILE_READER_ENABLED=false
 FILE_READER_ROOT=data/uploads
 

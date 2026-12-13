@@ -16,7 +16,7 @@ from pathlib import Path
 from config import DATABASE_NAME
 from utils.logger import logger
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 import re
 
@@ -211,6 +211,27 @@ class Database:
             content TEXT,
 
             created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        )
+        """)
+
+        # ==========================
+        # Memory summaries (rolling
+        # long-term notes compressed
+        # from older conversation)
+        # ==========================
+
+        self.execute("""
+        CREATE TABLE IF NOT EXISTS memory_summaries(
+
+            user_id INTEGER PRIMARY KEY,
+
+            summary TEXT NOT NULL DEFAULT '',
+
+            last_id INTEGER NOT NULL DEFAULT 0,
+
+            turns INTEGER NOT NULL DEFAULT 0,
+
+            updated_at TEXT DEFAULT CURRENT_TIMESTAMP
         )
         """)
 
