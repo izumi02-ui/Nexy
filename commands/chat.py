@@ -15,6 +15,8 @@ conclusion asks for blind trust. Showing the retrieved evidence lets a user
 catch a bad source, which is how Nexus' answers stay honest in a community.
 """
 
+import re
+
 import discord
 from discord import app_commands
 from discord.ext import commands
@@ -23,10 +25,18 @@ from ai.engine import engine
 from search.aggregator import aggregator
 from search.freshness import  label as freshness_label
 from utils.cooldown import cooldown
+from utils.discord_profile import (
+    fetch_profile_or_none,
+    profile_images,
+    profile_intent,
+    profile_text,
+)
 from utils.discord_utils import send_long_message
 from utils.rich_response import send_ai_response
 from utils.logger import logger
 from utils.settings import settings
+
+MENTION_RE = re.compile(r"<@!?(\d+)>")
 
 
 class ChatCommands(commands.Cog):
@@ -69,20 +79,59 @@ class ChatCommands(commands.Cog):
 
             return
 
+        # Profile questions get the live profile: the text card as context,
+        # and the pfp/banner as image data Nexus can actually see.
+        context_note = None
+        profile_attachments = []
+
+        if profile_intent(question):
+            target = interaction.user
+
+            match = MENTION_RE.search(question)
+
+            if match and interaction.guild is not None:
+                mentioned = interaction.guild.get_member(int(match.group(1)))
+
+                if mentioned is not None and not mentioned.bot:
+                    target = mentioned
+
+            member = (
+                target
+                if isinstance(target, discord.Member)
+                else interaction.guild.get_member(target.id)
+                if interaction.guild is not None
+                else None
+            )
+
+            card = await fetch_profile_or_none(
+                target,
+                bot=self.bot,
+                member=member,
+            )
+
+            context_note = profile_text(card)
+            profile_attachments = profile_images(card)
+
+        attachments = []
+
+        if image is not None:
+            attachments.append(
+                {
+                    "url": image.url,
+                    "filename": image.filename,
+                    "content_type": image.content_type,
+                    "size": image.size,
+                }
+            )
+
+        attachments.extend(profile_attachments)
+
         try:
             outcome = await engine.respond(
                 user_id=interaction.user.id,
                 message=question,
-                attachments=[
-                    {
-                        "url": image.url,
-                        "filename": image.filename,
-                        "content_type": image.content_type,
-                        "size": image.size,
-                    }
-                ]
-                if image is not None
-                else None,
+                context_note=context_note,
+                attachments=attachments or None,
             )
         except Exception as error:  # noqa: BLE001 - surface it, do not go silent
             logger.exception("/ask failed")

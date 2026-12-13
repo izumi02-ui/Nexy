@@ -46,6 +46,12 @@ from database.fact_manager import get_facts
 from tools.manager import tool_manager
 
 from utils.cooldown import cooldown
+from utils.discord_profile import (
+    fetch_profile_or_none,
+    profile_images,
+    profile_intent,
+    profile_text,
+)
 from utils.discord_utils import send_long_message
 from utils.logger import logger
 from utils.permissions import is_admin
@@ -283,10 +289,41 @@ def attachments_of(message: discord.Message) -> list[dict]:
 
 
 async def answer_for(message: discord.Message, text: str) -> dict:
+    """
+    Answer a chat message.
+
+    When the message is about someone's Discord profile (pfp, banner, bio,
+    activity, ...), the live profile is read first and attached: the text
+    card goes in as context, and the pfp/banner go in as real image data so
+    Nexus can look at them instead of guessing.
+    """
+    context_note = None
+    extra_attachments = []
+
+    if profile_intent(text):
+        target = next(
+            (user for user in message.mentions if not user.bot),
+            message.author,
+        )
+
+        member = (
+            target
+            if isinstance(target, discord.Member)
+            else message.guild.get_member(target.id)
+            if message.guild is not None
+            else None
+        )
+
+        card = await fetch_profile_or_none(target, bot=bot, member=member)
+
+        context_note = profile_text(card)
+        extra_attachments = profile_images(card)
+
     return await engine.respond(
         user_id=message.author.id,
         message=text,
-        attachments=attachments_of(message),
+        attachments=[*attachments_of(message), *extra_attachments],
+        context_note=context_note,
         include_footer=True,
     )
 

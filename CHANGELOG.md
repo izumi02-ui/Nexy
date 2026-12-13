@@ -4,6 +4,21 @@
 
 ## Unreleased
 
+### 👤 Profile reading
+
+- Nexus can now read and see a user's entire Discord profile. `/profile [user]`
+  shows one embed with the pfp, banner, bio/about me, status and activity
+  (including the exact Spotify track, artist and album), account and
+  join dates, roles, connected accounts, mutual servers and nitro.
+- Ask about a profile in normal chat ("check my profile", "describe my pfp",
+  "what's his banner look like", "what is she listening to") and Nexus fetches
+  the live profile: the text card arrives as context to read, and the pfp and
+  banner arrive as real image data through the vision pipeline to see -
+  so the answer describes what is actually in the pictures.
+- Works in DMs and servers, for yourself or a mentioned user (`/ask who is
+  @Bob? check his profile`). What Discord does not expose is simply left off
+  the card - Nexus never invents profile fields.
+
 ### 👁 Image understanding (vision)
 
 - Added real image understanding that works like any modern AI chat: attach an

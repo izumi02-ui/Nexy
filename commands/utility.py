@@ -80,6 +80,32 @@ class UtilityCommands(commands.Cog):
         )
 
     @app_commands.command(
+        name="profile",
+        description="Read a user's full Discord profile: pfp, banner, bio, activity, roles.",
+    )
+    @app_commands.describe(user="Whose profile? Defaults to you.")
+    async def profile(
+        self,
+        interaction: discord.Interaction,
+        user: discord.User | None = None,
+    ):
+        await interaction.response.defer()
+
+        from utils.discord_profile import build_profile_embed, fetch_profile_or_none
+
+        target = user or interaction.user
+
+        member = (
+            interaction.guild.get_member(target.id)
+            if interaction.guild is not None
+            else None
+        ) or (target if isinstance(target, discord.Member) else None)
+
+        card = await fetch_profile_or_none(target, bot=self.bot, member=member)
+
+        await interaction.followup.send(embed=build_profile_embed(card))
+
+    @app_commands.command(
         name="tools",
         description="List the evidence sources this Nexus can consult.",
     )
