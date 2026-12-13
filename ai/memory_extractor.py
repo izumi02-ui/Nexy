@@ -99,6 +99,23 @@ FORGET_RE = re.compile(
 
 NEGATED_RE = re.compile(r"\b(?:don'?t|do not|never|stop|no longer|not)\b", re.IGNORECASE)
 
+#: First-person talk. Personal facts are almost always phrased this way
+#: ("I ...", "my ..."), and world questions ("capital of France?") never
+#: are - so this gate is what keeps automatic memory affordable.
+PERSONAL_RE = re.compile(
+    r"\b(?:i|i'?m|i'?ve|i'?d|i'?ll|my|me|mine|we|us|our|ours)\b",
+    re.IGNORECASE,
+)
+
+
+def looks_personal(text: str) -> bool:
+    """
+    Cheap pre-filter: could this message hold something durable about the
+    user? Only messages that pass ever trigger the model-assisted memory
+    call - the assistant must remember like a person, not bill like one.
+    """
+    return bool(PERSONAL_RE.search(text or ""))
+
 EXTRACTION_PROMPT = """You maintain Nexus' long-term memory.
 
 Given the latest exchange, list durable facts worth remembering FOREVER about
@@ -144,9 +161,20 @@ class MemoryExtractor:
         actions += self._handle_forget(user_id, text)
         actions += self._handle_directive(user_id, text)
         actions += self._handle_correction(user_id, text)
+
+        deliberate = len(actions)
+
         actions += self._handle_rules(user_id, text)
 
-        if not actions and getattr(settings, "memory_llm_extraction", False):
+        # Model-assisted extraction runs unless the message *deliberately*
+        # managed memory (a /remember-style directive, a correction, a
+        # forget). Fuzzy rule hits do not count: the model complements the
+        # rules, capturing the second and third fact in the same sentence.
+        if (
+            not deliberate
+            and getattr(settings, "memory_llm_extraction", True)
+            and looks_personal(text)
+        ):
             self._schedule_llm(user_id, text, response)
 
         if not actions:

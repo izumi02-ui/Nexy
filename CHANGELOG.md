@@ -4,6 +4,17 @@
 
 ## Unreleased
 
+### 🧠 Remembers automatically (GPT-style)
+- **Memory from ordinary conversation** — no `/remember`, no "remember that ..."
+  needed. Tell Nexy "I got a new job at Google" or "my dog is called Max" and it
+  just sticks. The rules engine catches templated phrases; a model-assisted pass
+  (on by default) catches the rest.
+- **Cheap by design** — a first-person gate means the extra model call only
+  happens on messages that could be about the user; a question like "what's the
+  capital of France" never triggers it. Deliberate memory management
+  (directives, corrections, forgets) is handled once and never double-processed.
+- **Kill switch** — `MEMORY_LLM_EXTRACTION=false` returns to rule-only memory.
+
 ### 🧵 Extended memory
 
 - Nexy remembers far more now: the recency window grew from 12 to 24 turns

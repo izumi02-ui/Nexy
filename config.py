@@ -349,9 +349,12 @@ EVIDENCE_CHAR_BUDGET = int(os.getenv("EVIDENCE_CHAR_BUDGET", "9000"))
 # Memory
 # ==========================================
 
-#: Ask the model to extract durable facts when no rule matched. Costs one
-#: extra (small) provider call per message, so it is opt-in.
-MEMORY_LLM_EXTRACTION = _flag("MEMORY_LLM_EXTRACTION", "false")
+#: Let the model pick durable facts out of casual conversation, the way
+#: ChatGPT-style memory works: no command, no "remember that ..." needed.
+#: On by default; a cheap first-person gate means only messages that could
+#: be about the user ever cost a call. Set false to return to rule-only
+#: memory.
+MEMORY_LLM_EXTRACTION = _flag("MEMORY_LLM_EXTRACTION", "true")
 
 #: Compress older turns into a rolling long-term summary so Nexy keeps a
 #: thread of past conversations instead of forgetting everything outside
