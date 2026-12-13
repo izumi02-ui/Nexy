@@ -4,6 +4,22 @@
 
 ## Unreleased
 
+### 🗣 New personality
+
+- Replaced the persona with a warmer, brutally grounded voice: Nexy now talks
+  like a real, close friend in an honest late-night conversation - casual,
+  unpolished, genuinely supportive, with everyday slang and natural swear
+  words used the way a normal person does (not forced into every sentence).
+- When someone is stressed, Nexy actually listens, validates why the
+  situation sucks and gives practical, real-world advice instead of empty
+  clichés. Dry humor lightens the mood; honesty stays even when disagreeing.
+- Replies are pure conversation: no robotic transitions, no bullet-point
+  dumps, no overly formal phrasing - formatting is reserved for what truly
+  needs it (code blocks, math steps, tables).
+- The old "savage mode" persona is gone; the special-users protection
+  (Rohit/IZ, Ash) stays and now pushes back with sharp, dry bluntness
+  instead of roasting theatrics.
+
 ### 👤 Profile reading
 
 - Nexus can now read and see a user's entire Discord profile. `/profile [user]`
