@@ -17,7 +17,7 @@ from media.audio_coordinator import audio_coordinator
 from media.common import speakable_text, truncate
 from media.dave_compat import install_voice_receive_dave_patch
 from media.speech import (
-    GroqSpeech,
+    Speech,
     SpeechModelAccessError,
     VOICE_CONTEXT,
     ffmpeg_executable,
@@ -54,7 +54,7 @@ class VoiceSession:
         self.bot = cog.bot
         self.voice_client = voice_client
         self.text_channel = text_channel
-        self.speech = GroqSpeech()
+        self.speech = Speech()
         self.loop = asyncio.get_running_loop()
         self.buffer = UtteranceBuffer(
             silence_seconds=settings.voice_silence_seconds,
@@ -375,6 +375,14 @@ class VoiceSession:
                 if settings.voice_tts_text_fallback
                 else "Nexy can still listen, but "
             )
+            if error.model == "edge-tts":
+                await self._notice(
+                    f"⚠️ {fallback}Microsoft's free Edge speech endpoint refused "
+                    f"the request (`{error.code}`). That endpoint throttles IPs "
+                    "sometimes - it usually works again on a later turn. "
+                    "Listening remains active."
+                )
+                return
             await self._notice(
                 f"⚠️ {fallback}Groq denied TTS access to `{error.model}` "
                 f"(`{error.code}`). The Groq organization/project that issued "

@@ -64,7 +64,7 @@ Every message goes through the same seven steps:
 | **Image understanding** | images work like any AI chat: attach one with your text and Nexus reads it and answers directly (chat uploads, `/ask image:`, API `images`), as real image data for vision-capable providers (`capabilities.vision`); oversized screenshots are downscaled, non-vision providers are skipped, and when no image can be delivered Nexus says so instead of guessing |
 | **Profile reading** | `/profile` shows any user's full Discord profile - pfp, banner, bio, status and activity (including the Spotify track playing), roles, joined date, connected accounts, nitro. Ask about it in chat ("check my profile", "describe my pfp", "what's his banner look like") and Nexus reads the live profile card and *sees* the pfp/banner as real image data |
 | **Music** | Lavalink v4 playback with 25 slash commands, queues, playlists, controls, seek, loop, filters, autoplay, per-guild state and automatic idle cleanup; YouTube/Spotify links are resolved by the media node |
-| **Live voice** | opt-in turn-based voice conversations: Discord PCM → Groq Whisper → the existing verified Nexus engine → Groq Orpheus female speech; bounded buffers, consent notice and no audio persistence |
+| **Live voice** | opt-in turn-based voice conversations: Discord PCM → Groq Whisper → the existing verified Nexus engine → a spoken reply through **free Microsoft Edge neural voices** (default - no key, no quota, 400+ voices like `en-IN-NeerjaNeural`), or Groq Orpheus via `VOICE_TTS_PROVIDER=groq`; bounded buffers, consent notice and no audio persistence |
 | **Rich responses** | ordinary conversation stays plain; substantial explanations and worked solutions use a plain introduction, focused embed and plain conclusion; retrieved HTTPS reference images appear only when a source supplies one; generated code uses fenced, copy-friendly embeds and attaches a complete file when it exceeds Discord's embed limit |
 | **API** | FastAPI app mirroring the same pipeline (`/chat` `/search` `/research` `/memory` `/tools` `/models` `/health`), returning grounding metadata so a web client can show a "verified" badge too |
 | **Safety** | prompt-injection framing for all quoted content, fabricated-citation removal, path-confined file reads, `@everyone` neutralisation on output, code-fence-safe message splitting, AST-only calculator |
@@ -358,12 +358,12 @@ LAVALINK_PASSWORD=change-me
 MUSIC_DEFAULT_VOLUME=75
 MUSIC_SPOTIFY_FALLBACK=true
 
-# live voice (requires GROQ_API_KEY)
+# live voice (requires GROQ_API_KEY for listening)
 VOICE_CHAT_ENABLED=true
 VOICE_STT_MODEL=whisper-large-v3-turbo
-VOICE_TTS_PROVIDER=groq
+VOICE_TTS_PROVIDER=edge            # 'edge' = free Microsoft neural voices, 'groq' = Orpheus
+VOICE_TTS_VOICE=en-IN-NeerjaNeural # Edge voice name, or a Groq voice like 'hannah'
 GROQ_TTS_MODEL=canopylabs/orpheus-v1-english
-GROQ_TTS_VOICE=hannah
 VOICE_TTS_TEXT_FALLBACK=true
 VOICE_RMS_THRESHOLD=250
 VOICE_DUPLICATE_WINDOW_SECONDS=12

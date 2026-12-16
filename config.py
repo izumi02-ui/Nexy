@@ -253,17 +253,22 @@ MUSIC_NODE_PROBE_TIMEOUT = max(
     2.0, min(30.0, float(os.getenv("MUSIC_NODE_PROBE_TIMEOUT", "8")))
 )
 
-# Live voice is turn-based: receive PCM -> Groq Whisper -> Nexus -> Groq
-# Orpheus. Audio is kept in memory only until its turn has been transcribed.
+# Live voice is turn-based: receive PCM -> Groq Whisper -> Nexus -> the
+# configured TTS provider (free Microsoft Edge neural voices by default,
+# or Groq Orpheus). Audio is kept in memory only until its turn has been
+# transcribed.
 VOICE_CHAT_ENABLED = _flag("VOICE_CHAT_ENABLED", "true")
 VOICE_STT_MODEL = os.getenv("VOICE_STT_MODEL", "whisper-large-v3-turbo").strip()
-# GROQ_TTS_* are canonical. The older VOICE_TTS_MODEL and VOICE_TTS_VOICE
-# names remain accepted so existing deployments do not break during rollout.
-VOICE_TTS_PROVIDER = os.getenv("VOICE_TTS_PROVIDER", "groq").strip().casefold()
+# "edge" = free Microsoft neural voices via edge-tts (no key, no quota);
+# "groq" = Groq Orpheus. VOICE_TTS_VOICE is the voice name for either
+# provider ("hannah" for Orpheus, "en-IN-NeerjaNeural" style for Edge).
+VOICE_TTS_PROVIDER = os.getenv("VOICE_TTS_PROVIDER", "edge").strip().casefold()
 VOICE_TTS_MODEL = os.getenv(
     "GROQ_TTS_MODEL",
     os.getenv("VOICE_TTS_MODEL", "canopylabs/orpheus-v1-english"),
 ).strip()
+# GROQ_TTS_* are canonical. The older VOICE_TTS_MODEL and VOICE_TTS_VOICE
+# names remain accepted so existing deployments do not break during rollout.
 VOICE_TTS_VOICE = os.getenv(
     "GROQ_TTS_VOICE",
     os.getenv("VOICE_TTS_VOICE", "hannah"),

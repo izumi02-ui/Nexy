@@ -1,4 +1,6 @@
-"""Groq speech recognition and expressive speech synthesis for Nexy."""
+"""Speech for Nexy: recognition via Groq Whisper, synthesis via the
+configured provider - free Microsoft Edge neural voices (edge-tts) or
+Groq Orpheus."""
 
 from __future__ import annotations
 
@@ -8,6 +10,7 @@ import shutil
 import wave
 from functools import lru_cache
 
+import edge_tts
 from groq import AsyncGroq
 
 from utils.settings import settings
@@ -45,6 +48,23 @@ class SpeechModelTermsRequired(SpeechModelAccessError):
             model,
             code="model_terms_required",
             operation=operation,
+        )
+
+
+class SpeechSynthesisUnavailable(SpeechModelAccessError):
+    """A TTS provider failed to produce audio (blocked, throttled or empty).
+
+    Kept a SpeechModelAccessError so the voice session's text-reply
+    fallback treats it like any other TTS outage.
+    """
+
+    def __init__(self, model: str, *, code: str = "tts_unavailable"):
+        self.model = model
+        self.code = code
+        self.operation = "tts"
+        RuntimeError.__init__(
+            self,
+            f"Speech synthesis failed for {model} ({code}).",
         )
 
 
@@ -169,14 +189,64 @@ def ffmpeg_executable() -> str:
         ) from error
 
 
-class GroqSpeech:
-    """One reusable async client for STT and the configured female TTS voice."""
+class EdgeSpeech:
+    """Free TTS through Microsoft's neural voices (the edge-tts client).
+
+    No API key, no account, no character quota: the library speaks to the
+    same endpoint Edge's "read aloud" uses. Output is MP3, which the FFmpeg
+    playback path decodes just like the Groq WAV. The unofficial endpoint
+    can throttle IPs, so failures surface as SpeechSynthesisUnavailable
+    and the session falls back to a text reply.
+    """
+
+    MODEL_NAME = "edge-tts"
+    DEFAULT_VOICE = "en-IN-NeerjaNeural"
+
+    @staticmethod
+    def _rate() -> str:
+        percent = round((settings.voice_tts_speed - 1.0) * 100)
+        return f"{percent:+d}%"
+
+    def _voice(self) -> str:
+        voice = (settings.voice_tts_voice or "").strip()
+
+        if not voice.endswith("Neural"):
+            return self.DEFAULT_VOICE
+
+        return voice
+
+    async def synthesize(self, text: str) -> bytes:
+        if not text or len(text) > 2_500:
+            raise ValueError("Edge speech input must contain 1-2500 characters.")
+
+        communicate = edge_tts.Communicate(text, self._voice(), rate=self._rate())
+        parts: list[bytes] = []
+
+        try:
+            async for chunk in communicate.stream():
+                if chunk.get("type") == "audio":
+                    parts.append(chunk["data"])
+        except Exception as error:  # noqa: BLE001 - endpoint/transport failures
+            raise SpeechSynthesisUnavailable(self.MODEL_NAME) from error
+
+        audio = b"".join(parts)
+
+        if not audio:
+            raise SpeechSynthesisUnavailable(self.MODEL_NAME)
+
+        return audio
+
+
+class Speech:
+    """One reusable async client: STT through Groq Whisper, TTS through the
+    configured provider (Microsoft Edge neural voices or Groq Orpheus)."""
 
     def __init__(self):
         if not settings.groq_api_key:
             raise RuntimeError("GROQ_API_KEY is required for live voice chat.")
 
         self.client = AsyncGroq(api_key=settings.groq_api_key)
+        self.edge = EdgeSpeech()
 
     async def transcribe(self, pcm: bytes) -> str:
         arguments = {
@@ -202,13 +272,18 @@ class GroqSpeech:
         return (getattr(response, "text", "") or "").strip()
 
     async def synthesize(self, text: str) -> bytes:
+        provider = settings.voice_tts_provider
+
+        if provider == "edge":
+            return await self.edge.synthesize(text)
+
+        if provider != "groq":
+            raise RuntimeError(
+                f"Unsupported VOICE_TTS_PROVIDER: {provider}"
+            )
+
         if not text or len(text) > 200:
             raise ValueError("Groq Orpheus speech input must contain 1-200 characters.")
-
-        if settings.voice_tts_provider != "groq":
-            raise RuntimeError(
-                f"Unsupported VOICE_TTS_PROVIDER: {settings.voice_tts_provider}"
-            )
 
         try:
             response = await self.client.audio.speech.create(
@@ -228,3 +303,7 @@ class GroqSpeech:
             raise
 
         return await response.read()
+
+
+# Backward-compatible name: older code and imports know this as GroqSpeech.
+GroqSpeech = Speech

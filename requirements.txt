@@ -4,6 +4,8 @@ wavelink>=3.5.2,<4
 # Voice receive is currently published as an alpha build by its maintainer.
 discord-ext-voice-recv==0.5.2a179
 imageio-ffmpeg>=0.6.0
+# Free Microsoft neural TTS (Edge read-aloud endpoint) for live voice replies.
+edge-tts>=7.0,<8
 
 # AI Providers
 google-genai>=1.28.0

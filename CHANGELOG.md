@@ -4,6 +4,18 @@
 
 ## Unreleased
 
+### 🗣️ Free Microsoft voice
+- **Voice replies now default to Microsoft's free neural voices** (via
+  `edge-tts`) — the same 400+ voices Edge's read-aloud uses, with no API key,
+  no account and no character quota. Default voice is `en-IN-NeerjaNeural`
+  (female, Indian English — great for Hinglish); pick any other with
+  `VOICE_TTS_VOICE` (e.g. `en-US-JennyNeural`, `hi-IN-SwaraNeural`).
+- **`VOICE_TTS_PROVIDER` switch** — `edge` (default, free) or `groq`
+  (Groq Orpheus, unchanged). `VOICE_TTS_SPEED` maps to the Edge speaking rate.
+- **Graceful when throttled** — the unofficial Edge endpoint sometimes
+  rate-limits IPs; Nexy posts the reply as text instead and says so once,
+  rather than failing the turn.
+
 ### 🧠 Remembers automatically (GPT-style)
 - **Memory from ordinary conversation** — no `/remember`, no "remember that ..."
   needed. Tell Nexy "I got a new job at Google" or "my dog is called Max" and it
